@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PBDry — Pickleball Court Conditions</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{
   --bg:#0d1117;--s1:#161b22;--s2:#1c2128;--s3:#21262d;
@@ -111,7 +113,7 @@ main{max-width:860px;margin:0 auto;padding:28px 20px 80px}
 .cam-panel{padding:14px 16px}
 .panel-lbl{font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
 .map-wrap,.cam-wrap{border-radius:var(--r);overflow:hidden;background:var(--s2);height:160px;display:flex;align-items:center;justify-content:center}
-.map-wrap iframe,.cam-wrap img{width:100%;height:100%;border:none;object-fit:cover;display:block}
+.map-wrap iframe,.map-wrap .leaflet-container,.cam-wrap img{width:100%;height:100%;border:none;object-fit:cover;display:block}
 .cam-no{font-size:11px;font-family:var(--mono);color:var(--muted);text-align:center;padding:16px}
 .map-links{margin-top:8px;display:flex;gap:12px}
 .mlink{font-size:11px;font-family:var(--mono);color:var(--blue);text-decoration:none}
@@ -130,6 +132,10 @@ main{max-width:860px;margin:0 auto;padding:28px 20px 80px}
 .vbtn:hover.vw,.vbtn.active.vw{background:var(--rdim);color:var(--red);border-color:rgba(248,81,73,.3)}
 .vbtn:hover.vu,.vbtn.active.vu{background:var(--adim);color:var(--amber);border-color:rgba(210,153,34,.3)}
 .verdict-result{margin-left:auto;font-size:12px;font-weight:600}
+
+/* map picker */
+#pickerMap{height:220px;border-radius:var(--r);overflow:hidden;border:1px solid var(--border2)}
+.picker-hint{font-size:10px;font-family:var(--mono);color:var(--muted);margin-top:5px;text-align:center}
 
 footer{text-align:center;padding:20px;font-size:11px;font-family:var(--mono);color:var(--muted);border-top:1px solid var(--border)}
 footer a{color:var(--muted2);text-decoration:none}
@@ -167,12 +173,17 @@ footer a:hover{color:var(--teal)}
     <span class="confirmed-coords" id="confirmedCoords"></span>
   </div>
 
+  <div id="pickerMapWrap" style="margin-top:12px">
+    <div id="pickerMap"></div>
+    <div class="picker-hint">Click anywhere on the map to set your location · radius circle updates with slider</div>
+  </div>
+
   <div class="config-footer">
     <div class="radius-row">
       <span class="radius-label">Radius</span>
       <div class="radius-ctrl">
         <button class="r-btn" onclick="adjR(-2)">−</button>
-        <span id="radiusVal">10</span>
+        <span id="radiusVal">5</span>
         <span class="r-unit">mi</span>
         <button class="r-btn" onclick="adjR(2)">+</button>
       </div>
@@ -183,7 +194,7 @@ footer a:hover{color:var(--teal)}
 
 <!-- hidden -->
 <input type="hidden" id="apiKey" value="dce8fb12-02f5-4b2a-aeeb-02328843c0a1">
-<input type="hidden" id="radius" value="10">
+<input type="hidden" id="radius" value="5">
 <textarea id="manualCourts" style="display:none"></textarea>
 
 <div id="status"><div class="spin"></div><span id="statusMsg"></span></div>
@@ -230,6 +241,7 @@ function adjR(d) {
   const el = $('radius');
   let v = Math.max(1, Math.min(50, parseInt(el.value||10) + d));
   el.value = v; $('radiusVal').textContent = v;
+  if (_pickerCircle) _pickerCircle.setRadius(v * 1609.34);
 }
 
 function confirmLocation(lat, lon, label) {
@@ -240,6 +252,7 @@ function confirmLocation(lat, lon, label) {
   $('confirmedCoords').textContent = lat.toFixed(5) + ', ' + lon.toFixed(5);
   $('confirmed').style.display = 'flex';
   $('findBtn').disabled = false;
+  if (_pickerMap) setPickerPin(lat, lon);
 }
 
 function doClear() {
@@ -250,6 +263,31 @@ function doClear() {
   $('findBtn').disabled = true;
   closeDD();
   $('s').focus();
+  if (_pickerMarker) { _pickerMarker.remove(); _pickerMarker = null; }
+  if (_pickerCircle) { _pickerCircle.remove(); _pickerCircle = null; }
+}
+
+// ── picker map ────────────────────────────────────────────────────────────────
+let _pickerMap = null, _pickerMarker = null, _pickerCircle = null;
+
+function initPickerMap() {
+  _pickerMap = L.map('pickerMap', {zoomControl: true, attributionControl: false})
+    .setView([47.6, -122.3], 9);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19}).addTo(_pickerMap);
+  _pickerMap.on('click', e => {
+    const {lat, lng} = e.latlng;
+    setPickerPin(lat, lng);
+    confirmLocation(lat, lng, lat.toFixed(5) + ', ' + lng.toFixed(5));
+  });
+}
+
+function setPickerPin(lat, lon) {
+  const mi = parseInt($('radius').value) || 10;
+  if (_pickerMarker) _pickerMarker.setLatLng([lat, lon]);
+  else _pickerMarker = L.marker([lat, lon], {icon: makePin('#58a6ff')}).addTo(_pickerMap);
+  if (_pickerCircle) { _pickerCircle.setLatLng([lat, lon]); _pickerCircle.setRadius(mi * 1609.34); }
+  else _pickerCircle = L.circle([lat, lon], {radius: mi * 1609.34, color: '#58a6ff', fillColor: '#58a6ff', fillOpacity: .06, weight: 1.5, dashArray: '5 5'}).addTo(_pickerMap);
+  _pickerMap.setView([lat, lon], Math.max(_pickerMap.getZoom(), 11));
 }
 
 // ── dropdown ──────────────────────────────────────────────────────────────────
@@ -272,6 +310,7 @@ function moveFocus(dir) {
 
 // ── input wiring ──────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
+  initPickerMap();
   const inp = $('s');
 
   inp.addEventListener('input', () => {
@@ -434,13 +473,23 @@ function dedup(courts) {
 }
 
 // ── fetch courts ──────────────────────────────────────────────────────────────
+// file:// origin = null → CORS blocked by Overpass. Proxies handle that case.
+// Use "python3 -m http.server" for local dev to avoid the proxy entirely.
+const CORS_PROXIES = ['https://corsproxy.io/?url=', 'https://api.allorigins.win/raw?url='];
+const FILE_ORIGIN = location.protocol === 'file:';
+
 async function fetchCourts(lat, lon, mi) {
-  const r = Math.round(mi*1609.34);
+  const r = Math.round(mi * 1609.34);
   const q = `[out:json][timeout:25];(node["sport"="pickleball"](around:${r},${lat},${lon});way["sport"="pickleball"](around:${r},${lat},${lon}););out center;`;
-  const endpoints = [
-    `https://overpass-api.de/api/interpreter`,
-    `https://overpass.kumi.systems/api/interpreter`,
+  const baseEndpoints = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   ];
+  const endpoints = FILE_ORIGIN
+    ? CORS_PROXIES.flatMap(px => baseEndpoints.map(ep => px + encodeURIComponent(ep)))
+    : baseEndpoints;
+
   for (const ep of endpoints) {
     try {
       const res = await fetch(ep, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'data='+encodeURIComponent(q)});
@@ -449,6 +498,7 @@ async function fetchCourts(lat, lon, mi) {
       if (txt.trim().startsWith('<')) continue;
       const data = JSON.parse(txt);
       if (!data.elements) continue;
+      // return [] for a valid empty result, not null
       return data.elements.map(el => ({
         id: el.id,
         name: el.tags?.name || el.tags?.operator || 'Pickleball Court',
@@ -457,7 +507,7 @@ async function fetchCourts(lat, lon, mi) {
       })).filter(c => c.lat && c.lon);
     } catch {}
   }
-  return null;
+  return null; // null = all endpoints failed, distinct from []
 }
 
 // ── cameras ───────────────────────────────────────────────────────────────────
@@ -471,7 +521,36 @@ function nearestCam(lat, lon, cams) {
 }
 
 // ── render helpers ────────────────────────────────────────────────────────────
-function osmUrl(lat,lon){const d=0.004;return`https://www.openstreetmap.org/export/embed.html?bbox=${lon-d},${lat-d},${lon+d},${lat+d}&layer=mapnik&marker=${lat},${lon}`;}
+const _leafletMaps = {};
+function destroyMaps() {
+  for (const id in _leafletMaps) { _leafletMaps[id].remove(); delete _leafletMaps[id]; }
+}
+function makePin(color) {
+  return L.divIcon({
+    className: '',
+    html: `<svg width="22" height="30" viewBox="0 0 22 30" xmlns="http://www.w3.org/2000/svg"><path d="M11 0C5 0 0 5 0 11c0 8.5 11 19 11 19S22 19.5 22 11C22 5 17 0 11 0z" fill="${color}" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/><circle cx="11" cy="11" r="4.5" fill="white" fill-opacity=".9"/></svg>`,
+    iconSize: [22, 30],
+    iconAnchor: [11, 30],
+    popupAnchor: [0, -30],
+  });
+}
+function initAllMaps() {
+  document.querySelectorAll('[data-leafmap]').forEach(el => {
+    const id = el.dataset.leafmap;
+    if (_leafletMaps[id]) return;
+    const clat = +el.dataset.clat, clon = +el.dataset.clon;
+    const camlat = el.dataset.amlat ? +el.dataset.amlat : null;
+    const camlon = el.dataset.amlon ? +el.dataset.amlon : null;
+    const map = L.map(el, {zoomControl:false, attributionControl:false}).setView([clat, clon], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19}).addTo(map);
+    L.marker([clat, clon], {icon: makePin('#3fb950'), title:'Court'}).addTo(map);
+    if (camlat !== null && camlon !== null) {
+      L.marker([camlat, camlon], {icon: makePin('#d29922'), title:'Camera'}).addTo(map);
+      map.fitBounds([[clat, clon],[camlat, camlon]], {padding:[22,22]});
+    }
+    _leafletMaps[id] = map;
+  });
+}
 
 function renderCard(court, camData, uLat, uLon) {
   const {cam, miles:camMi} = camData;
@@ -490,22 +569,21 @@ function renderCard(court, camData, uLat, uLon) {
   </div>
   <div class="card-body">
     <div class="map-panel">
-      <div class="panel-lbl">🗺 court location</div>
-      <div class="map-wrap"><iframe src="${osmUrl(court.lat,court.lon)}" loading="lazy" scrolling="no" title="${esc(court.name)}"></iframe></div>
+      <div class="panel-lbl" style="color:var(--green)">🗺 court location</div>
+      <div class="map-wrap"><div data-leafmap="${court.id}" data-clat="${court.lat}" data-clon="${court.lon}" data-amlat="${cam ? cam.Latitude : ''}" data-amlon="${cam ? cam.Longitude : ''}" style="width:100%;height:100%"></div></div>
       <div class="map-links">
         <a class="mlink" href="${gmaps}" target="_blank">Google Maps ↗</a>
         <a class="mlink" href="${osm}" target="_blank">OSM ↗</a>
       </div>
     </div>
     <div class="cam-panel">
-      <div class="panel-lbl">📷 nearest road camera ${cam?`<span style="margin-left:auto;font-size:10px;color:var(--muted)">${camMi.toFixed(1)} mi away</span>`:''}</div>
+      <div class="panel-lbl" style="color:var(--amber)">📷 nearest road camera</div>
       <div class="cam-wrap">
         ${imgSrc
           ? `<img src="${imgSrc}" alt="cam" loading="lazy" onerror="this.parentNode.innerHTML='<div class=cam-no>Snapshot unavailable</div>'">`
           : `<div class="cam-no">No camera found</div>`}
       </div>
       ${cam ? `<div class="cam-meta">
-        <span class="cam-id">#${cam.CameraID}</span>
         <span class="cam-name">${esc(cam.Title||'')}</span>
         <button class="refresh-btn" onclick="(function(b){const img=b.closest('.cam-panel').querySelector('img');if(img)img.src='${cam.ImageURL}?t='+Date.now()})(this)">↻</button>
       </div>
@@ -546,8 +624,12 @@ async function doFind() {
   setStatus('loading', `Searching for courts within ${mi} miles…`);
   let courts = await fetchCourts(lat, lon, mi);
 
-  if (!courts || !courts.length) {
-    setStatus('error', `No pickleball courts found within ${mi} miles. Try increasing the radius.`);
+  if (courts === null) {
+    setStatus('error', `Couldn't reach the court data service — check your connection or try again.`);
+    return;
+  }
+  if (!courts.length) {
+    setStatus('error', `No pickleball courts found within ${mi} miles. Try a larger radius.`);
     return;
   }
   courts = dedup(courts);
@@ -559,10 +641,12 @@ async function doFind() {
     .map(c => ({...c, ud:dist(lat,lon,c.lat,c.lon), camData:nearestCam(c.lat,c.lon,cams)}))
     .sort((a,b) => a.ud-b.ud);
 
+  destroyMaps();
   $('courtList').innerHTML = sorted.map(c => renderCard(c, c.camData, lat, lon)).join('');
   $('countLabel').textContent = `${courts.length} court${courts.length!==1?'s':''} found`;
   $('results').style.display = 'block';
   setStatus('success', `${courts.length} courts · nearest: ${sorted[0].name} (${sorted[0].ud.toFixed(1)} mi)`);
+  initAllMaps();
 }
 </script>
 </body>
