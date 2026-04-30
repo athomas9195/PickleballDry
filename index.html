@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PBDry — Pickleball Court Conditions</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117;--s1:#161b22;--s2:#1c2128;--s3:#21262d;
+  --border:rgba(255,255,255,.08);--border2:rgba(255,255,255,.15);
+  --green:#3fb950;--gdim:rgba(63,185,80,.12);
+  --teal:#58e6d9;--tdim:rgba(88,230,217,.10);
+  --amber:#d29922;--adim:rgba(210,153,34,.12);
+  --red:#f85149;--rdim:rgba(248,81,73,.12);
+  --blue:#58a6ff;--bdim:rgba(88,166,255,.10);
+  --text:#e6edf3;--muted:#7d8590;--muted2:#b1bac4;
+  --sans:'Inter',system-ui,sans-serif;--mono:'Space Mono',monospace;
+  --r:8px;--r2:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh}
+
+header{background:var(--s1);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:32px;height:32px;background:var(--tdim);border:1px solid rgba(88,230,217,.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.logo-text{font-weight:700;font-size:17px;letter-spacing:-.3px}.logo-text b{color:var(--teal)}
+.header-sub{margin-left:auto;font-size:11px;color:var(--muted);font-family:var(--mono)}
+
+main{max-width:860px;margin:0 auto;padding:28px 20px 80px}
+
+/* config card */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);padding:22px;margin-bottom:24px}
+.search-title{font-size:21px;font-weight:700;margin-bottom:5px;letter-spacing:-.3px}
+.search-sub{font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.5}
+
+/* search bar */
+.search-row{display:flex;gap:10px;align-items:stretch}
+.search-wrap{flex:1;position:relative}
+.s-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;pointer-events:none;z-index:1;opacity:.6}
+.s-input{width:100%;background:var(--s2);border:1.5px solid var(--border2);border-radius:var(--r2);color:var(--text);font-family:var(--sans);font-size:14px;padding:11px 36px 11px 40px;outline:none;transition:border-color .15s,box-shadow .15s}
+.s-input:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(88,230,217,.1)}
+.s-input::placeholder{color:var(--muted)}
+.s-clear{display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);background:var(--s3);border:none;border-radius:50%;width:20px;height:20px;align-items:center;justify-content:center;font-size:10px;color:var(--muted);cursor:pointer;z-index:1}
+.s-clear:hover{color:var(--text)}
+
+/* dropdown */
+.s-dropdown{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--s1);border:1px solid var(--border2);border-radius:var(--r2);box-shadow:0 8px 32px rgba(0,0,0,.5);z-index:500;overflow:hidden;max-height:280px;overflow-y:auto}
+.s-dropdown.open{display:block}
+.s-opt{padding:10px 14px;cursor:pointer;display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid var(--border)}
+.s-opt:last-child{border-bottom:none}
+.s-opt:hover,.s-opt.focused{background:var(--s2)}
+.s-opt-icon{font-size:14px;flex-shrink:0;margin-top:1px;opacity:.7}
+.s-opt-main{font-size:13px;font-weight:500;color:var(--text);line-height:1.3}
+.s-opt-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.s-msg{padding:12px 14px;font-size:12px;color:var(--muted);font-family:var(--mono);display:flex;align-items:center;gap:8px}
+
+/* gps button */
+.btn-gps{background:var(--s3);border:1.5px solid var(--border2);border-radius:var(--r2);color:var(--muted2);font-size:12px;font-weight:500;padding:0 16px;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:var(--sans);transition:border-color .15s,color .15s;white-space:nowrap;flex-shrink:0}
+.btn-gps:hover{border-color:var(--teal);color:var(--teal)}
+
+/* confirmed strip */
+.confirmed{margin-top:12px;display:none;align-items:center;gap:8px;padding:9px 13px;background:var(--gdim);border:1px solid rgba(63,185,80,.2);border-radius:var(--r);font-size:12px}
+.confirmed-label{color:var(--text);font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.confirmed-coords{font-family:var(--mono);font-size:10px;color:var(--muted);flex-shrink:0}
+
+/* bottom row */
+.config-footer{display:flex;align-items:center;justify-content:space-between;padding-top:16px;border-top:1px solid var(--border);margin-top:16px;gap:16px}
+.radius-row{display:flex;align-items:center;gap:10px}
+.radius-label{font-size:11px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px}
+.radius-ctrl{display:flex;align-items:center;background:var(--s2);border:1px solid var(--border2);border-radius:var(--r);overflow:hidden}
+.r-btn{background:none;border:none;color:var(--muted2);font-size:16px;font-weight:700;padding:4px 12px;cursor:pointer;line-height:1}
+.r-btn:hover{background:var(--s3);color:var(--teal)}
+#radiusVal{font-family:var(--mono);font-size:13px;font-weight:700;min-width:24px;text-align:center}
+.r-unit{font-size:11px;color:var(--muted);padding-right:10px;font-family:var(--mono)}
+.btn-find{background:var(--teal);color:#0d1117;font-weight:700;font-size:13px;border:none;border-radius:var(--r);padding:10px 22px;cursor:pointer;font-family:var(--sans);transition:opacity .15s,transform .1s;white-space:nowrap}
+.btn-find:hover:not(:disabled){opacity:.9;transform:translateY(-1px)}
+.btn-find:disabled{opacity:.3;cursor:not-allowed;transform:none}
+
+/* spinner */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{width:12px;height:12px;border:2px solid rgba(255,255,255,.15);border-top-color:currentColor;border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0}
+
+/* status */
+#status{display:none;align-items:center;gap:9px;padding:10px 14px;border-radius:var(--r);margin-bottom:20px;font-size:12px;font-family:var(--mono)}
+#status.loading{background:var(--adim);border:1px solid rgba(210,153,34,.25);color:var(--amber);display:flex}
+#status.error{background:var(--rdim);border:1px solid rgba(248,81,73,.25);color:var(--red);display:flex}
+#status.success{background:var(--gdim);border:1px solid rgba(63,185,80,.25);color:var(--green);display:flex}
+
+/* results */
+#results{display:none}
+.results-hdr{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+.results-count{font-size:22px;font-weight:700}
+.results-sub{font-size:11px;font-family:var(--mono);color:var(--muted)}
+
+/* court card */
+.court-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:16px;overflow:hidden;transition:border-color .2s}
+.court-card:hover{border-color:var(--border2)}
+.card-top{padding:16px 18px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.court-title{font-size:16px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.court-coords{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.dist-badge{flex-shrink:0;display:inline-flex;align-items:center;padding:4px 10px;border-radius:20px;font-size:11px;font-family:var(--mono);font-weight:700;white-space:nowrap}
+.dc{background:var(--gdim);color:var(--green);border:1px solid rgba(63,185,80,.2)}
+.dm{background:var(--adim);color:var(--amber);border:1px solid rgba(210,153,34,.2)}
+.df{background:var(--s3);color:var(--muted2);border:1px solid var(--border2)}
+
+.card-body{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--border)}
+@media(max-width:600px){.card-body{grid-template-columns:1fr}}
+.map-panel{padding:14px 16px;border-right:1px solid var(--border)}
+@media(max-width:600px){.map-panel{border-right:none;border-bottom:1px solid var(--border)}}
+.cam-panel{padding:14px 16px}
+.panel-lbl{font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.map-wrap,.cam-wrap{border-radius:var(--r);overflow:hidden;background:var(--s2);height:160px;display:flex;align-items:center;justify-content:center}
+.map-wrap iframe,.cam-wrap img{width:100%;height:100%;border:none;object-fit:cover;display:block}
+.cam-no{font-size:11px;font-family:var(--mono);color:var(--muted);text-align:center;padding:16px}
+.map-links{margin-top:8px;display:flex;gap:12px}
+.mlink{font-size:11px;font-family:var(--mono);color:var(--blue);text-decoration:none}
+.mlink:hover{text-decoration:underline}
+.cam-meta{margin-top:7px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cam-id{font-family:var(--mono);font-size:11px;background:var(--tdim);border:1px solid rgba(88,230,217,.2);border-radius:6px;padding:2px 8px;color:var(--teal)}
+.cam-name{font-size:10px;font-family:var(--mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:right}
+.cam-warn{font-size:10px;font-family:var(--mono);color:var(--amber);margin-top:5px}
+.refresh-btn{background:var(--s3);border:1px solid var(--border2);border-radius:var(--r);padding:2px 8px;color:var(--muted2);cursor:pointer;font-size:11px;float:right}
+.refresh-btn:hover{color:var(--teal)}
+
+.verdict-strip{border-top:1px solid var(--border);padding:12px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.verdict-lbl{font-size:11px;color:var(--muted);font-family:var(--mono);margin-right:4px}
+.vbtn{padding:5px 14px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--border2);background:var(--s3);color:var(--muted2);cursor:pointer;font-family:var(--sans);transition:all .12s}
+.vbtn:hover.vd,.vbtn.active.vd{background:var(--gdim);color:var(--green);border-color:rgba(63,185,80,.3)}
+.vbtn:hover.vw,.vbtn.active.vw{background:var(--rdim);color:var(--red);border-color:rgba(248,81,73,.3)}
+.vbtn:hover.vu,.vbtn.active.vu{background:var(--adim);color:var(--amber);border-color:rgba(210,153,34,.3)}
+.verdict-result{margin-left:auto;font-size:12px;font-weight:600}
+
+footer{text-align:center;padding:20px;font-size:11px;font-family:var(--mono);color:var(--muted);border-top:1px solid var(--border)}
+footer a{color:var(--muted2);text-decoration:none}
+footer a:hover{color:var(--teal)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏓</div>
+    <div class="logo-text">PB<b>DRY</b></div>
+  </div>
+  <div class="header-sub">pickleball court conditions · seattle area</div>
+</header>
+
+<main>
+<div class="card">
+  <div class="search-title">Where are you playing?</div>
+  <div class="search-sub">Enter your location to find nearby pickleball courts and check court conditions.</div>
+
+  <div class="search-row">
+    <div class="search-wrap" id="searchWrap">
+      <span class="s-icon">📍</span>
+      <input id="s" class="s-input" type="text" placeholder="Search address, neighborhood, or city…" autocomplete="off" spellcheck="false">
+      <button class="s-clear" id="sClear" onclick="doClear()">✕</button>
+      <div class="s-dropdown" id="sDropdown"></div>
+    </div>
+    <button class="btn-gps" onclick="doGPS()">📍 GPS</button>
+  </div>
+
+  <div class="confirmed" id="confirmed">
+    <span style="color:var(--green);font-weight:700">✓</span>
+    <span class="confirmed-label" id="confirmedLabel"></span>
+    <span class="confirmed-coords" id="confirmedCoords"></span>
+  </div>
+
+  <div class="config-footer">
+    <div class="radius-row">
+      <span class="radius-label">Radius</span>
+      <div class="radius-ctrl">
+        <button class="r-btn" onclick="adjR(-2)">−</button>
+        <span id="radiusVal">10</span>
+        <span class="r-unit">mi</span>
+        <button class="r-btn" onclick="adjR(2)">+</button>
+      </div>
+    </div>
+    <button class="btn-find" id="findBtn" disabled onclick="doFind()">Find Courts →</button>
+  </div>
+</div>
+
+<!-- hidden -->
+<input type="hidden" id="apiKey" value="dce8fb12-02f5-4b2a-aeeb-02328843c0a1">
+<input type="hidden" id="radius" value="10">
+<textarea id="manualCourts" style="display:none"></textarea>
+
+<div id="status"><div class="spin"></div><span id="statusMsg"></span></div>
+
+<div id="results">
+  <div class="results-hdr">
+    <div class="results-count" id="countLabel">—</div>
+    <div class="results-sub">sorted by distance · camera images from WSDOT</div>
+  </div>
+  <div id="courtList"></div>
+</div>
+</main>
+
+<footer>
+  courts: <a href="https://www.openstreetmap.org" target="_blank">OpenStreetMap</a> ·
+  cameras: <a href="https://wsdot.wa.gov/traffic/api/" target="_blank">WSDOT</a> ·
+  geocoding: <a href="https://geocode.arcgis.com" target="_blank">ArcGIS</a>
+</footer>
+
+<script>
+const WSDOT_CAMERAS = [{"id":9818,"lat":48.498333,"lon":-122.6625,"title":"Anacortes Airport Fuel Pump","img":"https://images.wsdot.wa.gov/airports/anafuel.jpg"},{"id":9819,"lat":48.498333,"lon":-122.6625,"title":"Anacortes Airport Gate","img":"https://images.wsdot.wa.gov/airports/anagate.jpg"},{"id":9820,"lat":48.498333,"lon":-122.6625,"title":"Anacortes Airport North","img":"https://images.wsdot.wa.gov/airports/anarunwayn.jpg"},{"id":9821,"lat":48.498333,"lon":-122.6625,"title":"Anacortes Airport South","img":"https://images.wsdot.wa.gov/airports/anarunways.jpg"},{"id":8216,"lat":48.1675,"lon":-122.1583,"title":"Arlington Municipal Airport NW","img":"https://images.wsdot.wa.gov/airports/arlwest.jpg"},{"id":8217,"lat":48.1675,"lon":-122.1583,"title":"Arlington Municipal Airport West","img":"https://images.wsdot.wa.gov/airports/arlrw11.jpg"},{"id":8218,"lat":48.1675,"lon":-122.1583,"title":"Arlington Municipal Airport North","img":"https://images.wsdot.wa.gov/airports/arlrw16.jpg"},{"id":8219,"lat":48.1675,"lon":-122.1583,"title":"Arlington Municipal Airport SW","img":"https://images.wsdot.wa.gov/airports/arlsw.jpg"},{"id":9822,"lat":47.3275,"lon":-122.226389,"title":"Auburn Municipal Airport West","img":"https://images.wsdot.wa.gov/airports/auburn1.jpg"},{"id":9823,"lat":47.3275,"lon":-122.226389,"title":"Auburn Municipal Airport North","img":"https://images.wsdot.wa.gov/airports/auburn2.jpg"},{"id":9824,"lat":47.3275,"lon":-122.226389,"title":"Auburn Municipal Airport South","img":"https://images.wsdot.wa.gov/airports/auburn3.jpg"},{"id":9825,"lat":47.3275,"lon":-122.226389,"title":"Auburn Municipal Airport East","img":"https://images.wsdot.wa.gov/airports/auburn4.jpg"},{"id":9826,"lat":48.7925,"lon":-122.5375,"title":"Bellingham International Airport","img":"https://images.wsdot.wa.gov/airports/bham.jpg"},{"id":9827,"lat":47.49,"lon":-122.764723,"title":"Bremerton National Airport North","img":"https://images.wsdot.wa.gov/airports/BremertonRWN.jpg"},{"id":9828,"lat":47.49,"lon":-122.764723,"title":"Bremerton National Airport South","img":"https://images.wsdot.wa.gov/airports/BremertonRWS.jpg"},{"id":9883,"lat":47.493055,"lon":-122.215556,"title":"Renton Municipal Airport","img":"https://images.wsdot.wa.gov/airports/renton.jpg"},{"id":1237,"lat":47.907177,"lon":-122.10015,"title":"Harvey Airfield (Snohomish)","img":"https://images.wsdot.wa.gov/traffic/HarveyAirfield.jpg"},{"id":1350,"lat":46.785799,"lon":-121.736394,"title":"Mt. Rainier","img":"https://www.nps.gov/webcams-mora/east.jpg"},{"id":3083,"lat":47.048766,"lon":-122.823364,"title":"College @ Martin Way (Lacey)","img":"https://images.wsdot.wa.gov/orflow/005vc10895.jpg"},{"id":1246,"lat":48.47764,"lon":-120.25669,"title":"Winthrop","img":"https://sunmountainlodge.com/wp-content/uploads/webcam/smlcam.jpg"},{"id":9419,"lat":47.454987,"lon":-120.291016,"title":"Douglas County: Eastmont Ave","img":"https://images.wsdot.wa.gov/nc/DOUvc00001.jpg"},{"id":4010,"lat":47.65449,"lon":-117.42651,"title":"2nd / Monroe (Spokane)","img":"https://images.wsdot.wa.gov/spokane/cos_2nd_monroe.jpg"},{"id":4011,"lat":47.6535,"lon":-117.413345,"title":"3rd / Browne (Spokane)","img":"https://images.wsdot.wa.gov/spokane/cos_3rd_browne.jpg"},{"id":9040,"lat":47.62314,"lon":-122.5112,"title":"WSF Bainbridge Ferry Holding","img":"https://images.wsdot.wa.gov/wsf/Bainbridge/Bainbridge.jpg"},{"id":9477,"lat":47.624849,"lon":-122.514133,"title":"SR 305 at MP 0.2: Winslow Way North","img":"https://images.wsdot.wa.gov/orflow/305vc00023.jpg"},{"id":9476,"lat":47.624849,"lon":-122.514133,"title":"SR 305 at MP 0.2: Winslow Way South","img":"https://images.wsdot.wa.gov/orflow/305vc00022.jpg"},{"id":9035,"lat":47.60285,"lon":-122.3382,"title":"WSF Seattle Ferry Main Vehicle Holding","img":"https://images.wsdot.wa.gov/wsf/colman/seattlemain.jpg"},{"id":9037,"lat":47.56265,"lon":-122.62535,"title":"WSF Bremerton Ferry Holding","img":"https://images.wsdot.wa.gov/wsf/bremerton/holding/holding.jpg"},{"id":9163,"lat":47.92825,"lon":-122.300562,"title":"SR 525 at MP 6.9: 76th St SW South - WSF Mukilteo","img":"https://images.wsdot.wa.gov/nw/525vc00694.jpg"},{"id":9162,"lat":47.928385,"lon":-122.300644,"title":"SR 525 at MP 6.9: 76th St SW North - WSF Mukilteo","img":"https://images.wsdot.wa.gov/nw/525vc00695.jpg"},{"id":9164,"lat":47.92825,"lon":-122.300562,"title":"WSF Mukilteo Holding","img":"https://images.wsdot.wa.gov/wsf/Mukilteo/Terminal/mukterm.jpg"},{"id":9159,"lat":47.802073,"lon":-122.382307,"title":"WSF Edmonds Underpass","img":"https://images.wsdot.wa.gov/wsf/edmonds/104underpass.jpg"},{"id":9160,"lat":47.802181,"lon":-122.382463,"title":"WSF Edmonds Pine","img":"https://images.wsdot.wa.gov/wsf/edmonds/104pine.jpg"},{"id":9155,"lat":47.809182,"lon":-122.383213,"title":"WSF Edmonds W Dayton St","img":"https://images.wsdot.wa.gov/wsf/edmonds/104dayton.jpg"},{"id":9157,"lat":47.809746,"lon":-122.383209,"title":"WSF Edmonds Holding","img":"https://images.wsdot.wa.gov/wsf/edmonds/holding.jpg"},{"id":1361,"lat":47.462588,"lon":-122.258334,"title":"I-405 at MP 0.3: Southcenter","img":"https://images.wsdot.wa.gov/nw/405vc00034.jpg"},{"id":1060,"lat":47.463134,"lon":-122.247465,"title":"I-405 at MP 0.8: West Valley Hwy","img":"https://images.wsdot.wa.gov/nw/405vc00088.jpg"},{"id":1362,"lat":47.466314,"lon":-122.237351,"title":"I-405 at MP 1.4: Longacres Dr","img":"https://images.wsdot.wa.gov/nw/405vc00140.jpg"},{"id":1063,"lat":47.493607,"lon":-122.191893,"title":"I-405 at MP 4.7: Sunset Blvd","img":"https://images.wsdot.wa.gov/nw/405vc00475.jpg"},{"id":1064,"lat":47.501978,"lon":-122.196327,"title":"I-405 at MP 5.3: NE Park Dr","img":"https://images.wsdot.wa.gov/nw/405vc00537.jpg"},{"id":1366,"lat":47.511301,"lon":-122.198024,"title":"I-405 at MP 6: NE 24th St","img":"https://images.wsdot.wa.gov/nw/405vc00602.jpg"},{"id":1065,"lat":47.518595,"lon":-122.198357,"title":"I-405 at MP 6.5: NE 30th St","img":"https://images.wsdot.wa.gov/nw/405vc00652.jpg"},{"id":1066,"lat":47.53226,"lon":-122.197369,"title":"I-405 at MP 7.4: NE 44th St","img":"https://images.wsdot.wa.gov/nw/405vc00747.jpg"},{"id":1067,"lat":47.545226,"lon":-122.195396,"title":"I-405 at MP 8.4: SE 64th St","img":"https://images.wsdot.wa.gov/nw/405vc00840.jpg"},{"id":1368,"lat":47.552146,"lon":-122.193595,"title":"I-405 at MP 8.8: SE 59th St","img":"https://images.wsdot.wa.gov/nw/405vc00889.jpg"},{"id":1068,"lat":47.556913,"lon":-122.189986,"title":"I-405 at MP 9.2: 112th Ave SE","img":"https://images.wsdot.wa.gov/nw/405vc00926.jpg"},{"id":1070,"lat":47.579539,"lon":-122.174141,"title":"I-405 at MP 11: I-90 Interchange (Factoria)","img":"https://images.wsdot.wa.gov/nw/405vc01106.jpg"},{"id":1072,"lat":47.604222,"lon":-122.184775,"title":"I-405 at MP 12.8: SE 8th St","img":"https://images.wsdot.wa.gov/nw/405vc01286.jpg"},{"id":1375,"lat":47.613423,"lon":-122.188434,"title":"I-405 at MP 13.5: NE 4th St","img":"https://images.wsdot.wa.gov/nw/405vc01355.jpg"},{"id":1073,"lat":47.617487,"lon":-122.188531,"title":"I-405 at MP 13.8: NE 8th St","img":"https://images.wsdot.wa.gov/nw/405vc01383.jpg"},{"id":1377,"lat":47.623931,"lon":-122.188554,"title":"I-405 at MP 14.2: NE 14th St","img":"https://images.wsdot.wa.gov/nw/405vc01427.jpg"},{"id":1196,"lat":47.631932,"lon":-122.187799,"title":"I-405 at MP 14.8: SR 520 Interchange","img":"https://images.wsdot.wa.gov/nw/405vc01483.jpg"},{"id":1379,"lat":47.64515,"lon":-122.186765,"title":"I-405 at MP 15.7: NE 40th St","img":"https://images.wsdot.wa.gov/nw/405vc01575.jpg"},{"id":10015,"lat":47.652999,"lon":-122.186842,"title":"I-405 at MP 16.3: NE 48th St","img":"https://images.wsdot.wa.gov/nw/405vc01629.jpg"},{"id":1075,"lat":47.659686,"lon":-122.18687,"title":"I-405 at MP 16.7: NE 59th St","img":"https://images.wsdot.wa.gov/nw/405vc01675.jpg"},{"id":1380,"lat":47.669347,"lon":-122.186851,"title":"I-405 at MP 17.4: NE 70nd Pl","img":"https://images.wsdot.wa.gov/nw/405vc01742.jpg"},{"id":9691,"lat":47.672264,"lon":-122.186199,"title":"I-405 at MP 17.6: NE 75th St","img":"https://images.wsdot.wa.gov/nw/405vc01762.jpg"},{"id":10180,"lat":47.678727,"lon":-122.184388,"title":"I-405 @ MP 18.08: NE 85th St SW","img":"https://images.wsdot.wa.gov/nw/405vc01808.jpg"},{"id":10019,"lat":47.67891,"lon":-122.186841,"title":"I-405 at MP 18: NE 85th SW Quad","img":"https://images.wsdot.wa.gov/nw/405vc01808.jpg"},{"id":10021,"lat":47.680384,"lon":-122.183902,"title":"I-405 at MP 18.2: NE 85th NE Quad","img":"https://images.wsdot.wa.gov/nw/405vc01820.jpg"},{"id":10022,"lat":47.688432,"lon":-122.181787,"title":"I-405 at MP 18.7: NE 98th St","img":"https://images.wsdot.wa.gov/nw/405vc01876.jpg"},{"id":1381,"lat":47.690013,"lon":-122.181355,"title":"I-405 at MP 18.8: NE 100th St","img":"https://images.wsdot.wa.gov/nw/405vc01887.jpg"},{"id":10023,"lat":47.6965,"lon":-122.180868,"title":"I-405 at MP 19.3: NE 108th St","img":"https://images.wsdot.wa.gov/nw/405vc01932.jpg"},{"id":9634,"lat":47.703676,"lon":-122.179256,"title":"I-405 at MP 19.8: NE 116th St SPUI","img":"https://images.wsdot.wa.gov/nw/405vc01983.jpg"},{"id":1077,"lat":47.704342,"lon":-122.179383,"title":"I-405 at MP 19.8: NE 116th St","img":"https://images.wsdot.wa.gov/nw/405vc01987.jpg"},{"id":1078,"lat":47.709988,"lon":-122.182268,"title":"I-405 at MP 20.3: NE 124th St","img":"https://images.wsdot.wa.gov/nw/405vc02030.jpg"},{"id":9635,"lat":47.714982,"lon":-122.185129,"title":"I-405 at MP 20.6: NE 128th St","img":"https://images.wsdot.wa.gov/nw/405vc02066.jpg"},{"id":1382,"lat":47.731342,"lon":-122.188321,"title":"I-405 at MP 21.8: NE 144th St","img":"https://images.wsdot.wa.gov/nw/405vc02182.jpg"},{"id":1080,"lat":47.74199,"lon":-122.186913,"title":"I-405 at MP 22.5: NE 160th St","img":"https://images.wsdot.wa.gov/nw/405vc02256.jpg"},{"id":1383,"lat":47.757772,"lon":-122.184242,"title":"I-405 at MP 23.6: SR 522 Interchange","img":"https://images.wsdot.wa.gov/nw/405vc02371.jpg"},{"id":1082,"lat":47.769271,"lon":-122.189462,"title":"I-405 at MP 24.5: NE 195th St","img":"https://images.wsdot.wa.gov/nw/405vc02452.jpg"},{"id":1387,"lat":47.793975,"lon":-122.212162,"title":"I-405 at MP 26.6: SR 527 Westside","img":"https://images.wsdot.wa.gov/nw/405vc02665.jpg"},{"id":1389,"lat":47.801379,"lon":-122.225228,"title":"I-405 at MP 27.4: 216th St SE","img":"https://images.wsdot.wa.gov/nw/405vc02745.jpg"},{"id":1042,"lat":47.837301,"lon":-122.260451,"title":"I-5 at MP 183: I-405 Interchange (Alderwood)","img":"https://images.wsdot.wa.gov/nw/405vc03022.jpg"},{"id":9580,"lat":47.590296,"lon":-122.330006,"title":"I-90 at MP 2: 3rd Ave S and Edgar Martinez Dr","img":"https://images.wsdot.wa.gov/nw/090vc00202.jpg"},{"id":1434,"lat":47.590311,"lon":-122.328202,"title":"I-90 at MP 2: 4th Ave S EB","img":"https://images.wsdot.wa.gov/nw/090vc00207.jpg"},{"id":1089,"lat":47.590842,"lon":-122.310472,"title":"I-90 at MP 3.1: 18th Ave S","img":"https://images.wsdot.wa.gov/nw/090vc00318.jpg"},{"id":9583,"lat":47.590042,"lon":-122.308468,"title":"I-90 at MP 3.2: Rainier Ave S","img":"https://images.wsdot.wa.gov/nw/090vc00329.jpg"},{"id":1090,"lat":47.589585,"lon":-122.270109,"title":"I-90 at MP 5: Floating Bridge Midspan","img":"https://images.wsdot.wa.gov/nw/090vc00508.jpg"},{"id":1091,"lat":47.589596,"lon":-122.2377,"title":"I-90 at MP 6.7: 76th Ave SE","img":"https://images.wsdot.wa.gov/nw/090vc00670.jpg"},{"id":1092,"lat":47.579053,"lon":-122.189557,"title":"I-90 at MP 9.2: Bellevue Way SE","img":"https://images.wsdot.wa.gov/nw/090vc00921.jpg"},{"id":9584,"lat":47.590289,"lon":-122.249648,"title":"I-90 at MP 6: W Mercer Way","img":"https://images.wsdot.wa.gov/nw/090vc00604.jpg"},{"id":1392,"lat":47.253634,"lon":-122.331849,"title":"I-5 at MP 139.2: Emerald St","img":"https://images.wsdot.wa.gov/nw/005vc13921.jpg"},{"id":1393,"lat":47.25775,"lon":-122.329535,"title":"I-5 at MP 139.5: Pierce Co Line","img":"https://images.wsdot.wa.gov/nw/005vc13951.jpg"},{"id":1310,"lat":47.265473,"lon":-122.32162,"title":"I-5 at MP 140.1: S 375th St","img":"https://images.wsdot.wa.gov/nw/005vc14016.jpg"},{"id":1012,"lat":47.31484,"lon":-122.29732,"title":"I-5 at MP 143.7: S 320th St","img":"https://images.wsdot.wa.gov/nw/005vc14379.jpg"},{"id":1016,"lat":47.42137,"lon":-122.285768,"title":"I-5 at MP 151.2: S 200th St","img":"https://images.wsdot.wa.gov/nw/005vc15128.jpg"},{"id":1017,"lat":47.432051,"lon":-122.270726,"title":"I-5 at MP 152.3: S 188th St","img":"https://images.wsdot.wa.gov/nw/005vc15230.jpg"},{"id":1018,"lat":47.444037,"lon":-122.267614,"title":"I-5 at MP 153.1: S 178th St","img":"https://images.wsdot.wa.gov/nw/005vc15315.jpg"},{"id":1401,"lat":47.457477,"lon":-122.263428,"title":"I-5 SB at MP 154.1: Klickitat Dr","img":"https://images.wsdot.wa.gov/nw/005vc15410.jpg"},{"id":9507,"lat":47.462726,"lon":-122.265738,"title":"I-5 at MP 154.5: SR 518 Interchange","img":"https://images.wsdot.wa.gov/nw/005vc15452.jpg"},{"id":9054,"lat":47.463521,"lon":-122.264653,"title":"I-5 at MP 154.5: Southcenter","img":"https://images.wsdot.wa.gov/nw/005vc15453.jpg"},{"id":1402,"lat":47.473928,"lon":-122.269674,"title":"I-5 at MP 155.3: S 144th St","img":"https://images.wsdot.wa.gov/nw/005vc15531.jpg"},{"id":1020,"lat":47.482621,"lon":-122.271968,"title":"I-5 at MP 155.9: SR 599 Interchange","img":"https://images.wsdot.wa.gov/nw/005vc15591.jpg"},{"id":1021,"lat":47.491771,"lon":-122.264904,"title":"I-5 at MP 156.6: Duwamish River","img":"https://images.wsdot.wa.gov/nw/005vc15664.jpg"},{"id":9274,"lat":47.4972,"lon":-122.27,"title":"I-5 at MP 157.1: MLK Jr Way S","img":"https://images.wsdot.wa.gov/nw/005vc15718.jpg"},{"id":9508,"lat":47.4995,"lon":-122.2745,"title":"I-5 at MP 157.3: MLK Jr Way N","img":"https://images.wsdot.wa.gov/nw/005vc15735.jpg"},{"id":9509,"lat":47.506035,"lon":-122.280032,"title":"I-5 at MP 157.8: Boeing Access Rd S","img":"https://images.wsdot.wa.gov/nw/005vc15785.jpg"},{"id":1022,"lat":47.507922,"lon":-122.2823,"title":"I-5 at MP 158: Boeing Access Rd North","img":"https://images.wsdot.wa.gov/nw/005vc15805.jpg"},{"id":9510,"lat":47.519321,"lon":-122.289363,"title":"I-5 at MP 158.8: S Benefit St","img":"https://images.wsdot.wa.gov/nw/005vc15887.jpg"},{"id":9511,"lat":47.523946,"lon":-122.291227,"title":"I-5 at MP 159.2: S Henderson St","img":"https://images.wsdot.wa.gov/nw/005vc15920.jpg"},{"id":1023,"lat":47.530909,"lon":-122.293929,"title":"I-5 at MP 159.7: S Rose St","img":"https://images.wsdot.wa.gov/nw/005vc15970.jpg"},{"id":9512,"lat":47.535025,"lon":-122.296105,"title":"I-5 at MP 160: S Austin St","img":"https://images.wsdot.wa.gov/nw/005vc16000.jpg"},{"id":9513,"lat":47.540798,"lon":-122.302285,"title":"I-5 at MP 160.4: S Willow St","img":"https://images.wsdot.wa.gov/nw/005vc16049.jpg"},{"id":9514,"lat":47.546346,"lon":-122.308407,"title":"I-5 at MP 160.9: S Graham St","img":"https://images.wsdot.wa.gov/nw/005vc16097.jpg"},{"id":9055,"lat":47.557578,"lon":-122.32044,"title":"I-5 at MP 161.9: S Hudson St","img":"https://images.wsdot.wa.gov/nw/005vc16195.jpg"},{"id":9515,"lat":47.558769,"lon":-122.321036,"title":"I-5 at MP 162: S Ferdinand St","img":"https://images.wsdot.wa.gov/nw/005vc16204.jpg"},{"id":9356,"lat":47.578811,"lon":-122.319014,"title":"I-5 at MP 163.4: S. Forest St","img":"https://images.wsdot.wa.gov/nw/005vc16342.jpg"},{"id":9516,"lat":47.583613,"lon":-122.319811,"title":"I-5 at MP 163.7: S Walker St","img":"https://images.wsdot.wa.gov/nw/005vc16377.jpg"},{"id":1026,"lat":47.586142,"lon":-122.320376,"title":"I-5 at MP 163.9: S Holgate St","img":"https://images.wsdot.wa.gov/nw/005vc16396.jpg"},{"id":9057,"lat":47.592498,"lon":-122.32086,"title":"I-5 at MP 164.4: Judkins St","img":"https://images.wsdot.wa.gov/nw/005vc16440.jpg"},{"id":9517,"lat":47.596268,"lon":-122.320245,"title":"I-5 at MP 164.6: S Dearborn St","img":"https://images.wsdot.wa.gov/nw/005vc16465.jpg"},{"id":1028,"lat":47.6017,"lon":-122.324892,"title":"I-5 at MP 165: Yesler Way","img":"https://images.wsdot.wa.gov/nw/005vc16511.jpg"},{"id":9518,"lat":47.6044,"lon":-122.3298,"title":"I-5 at MP 165.4: 5th Ave/Cherry","img":"https://images.wsdot.wa.gov/nw/005vc16540.jpg"},{"id":9519,"lat":47.606028,"lon":-122.32876,"title":"I-5 at MP 165.4: Columbia St Express Lanes","img":"https://images.wsdot.wa.gov/nw/005vc16545.jpg"},{"id":9521,"lat":47.606683,"lon":-122.329325,"title":"I-5 at MP 165.5: Marion St","img":"https://images.wsdot.wa.gov/nw/005vc16551.jpg"},{"id":1029,"lat":47.614804,"lon":-122.329427,"title":"I-5 at MP 166: Pine St","img":"https://images.wsdot.wa.gov/nw/005vc16607.jpg"},{"id":9535,"lat":47.617917,"lon":-122.328414,"title":"I-5 at MP 166.3: Howell St","img":"https://images.wsdot.wa.gov/nw/005vc16630.jpg"},{"id":9365,"lat":47.620107,"lon":-122.328208,"title":"I-5 at MP 166.4: Denny Way","img":"https://images.wsdot.wa.gov/nw/005vc16645.jpg"},{"id":1030,"lat":47.628274,"lon":-122.327636,"title":"I-5 at MP 167: Mercer St","img":"https://images.wsdot.wa.gov/nw/005vc16702.jpg"},{"id":9540,"lat":47.636303,"lon":-122.322707,"title":"I-5 at MP 167.6: Boylston Ave","img":"https://images.wsdot.wa.gov/nw/005vc16763.jpg"},{"id":1031,"lat":47.643018,"lon":-122.322545,"title":"I-5 at MP 168: Roanoke St","img":"https://images.wsdot.wa.gov/nw/005vc16811.jpg"},{"id":9542,"lat":47.650321,"lon":-122.322434,"title":"I-5 at MP 168.5: Eastlake Ave Express Lanes","img":"https://images.wsdot.wa.gov/nw/005vc16859.jpg"},{"id":9299,"lat":47.652997,"lon":-122.322612,"title":"I-5 at MP 168.8: Ship Canal Bridge","img":"https://images.wsdot.wa.gov/nw/005vc16887.jpg"},{"id":9544,"lat":47.656432,"lon":-122.322312,"title":"I-5 at MP 169: NE 40th St Express Lanes","img":"https://images.wsdot.wa.gov/nw/005vc16902.jpg"},{"id":9545,"lat":47.657458,"lon":-122.320936,"title":"I-5 at MP 169: 7th Ave & 42nd","img":"https://images.wsdot.wa.gov/nw/005vc16908.jpg"},{"id":1032,"lat":47.661773,"lon":-122.321905,"title":"I-5 at MP 169.3: NE 45th St","img":"https://images.wsdot.wa.gov/nw/005vc16939.jpg"},{"id":9060,"lat":47.665527,"lon":-122.321745,"title":"I-5 at MP 169.6: NE 50th St","img":"https://images.wsdot.wa.gov/nw/005vc16965.jpg"},{"id":9546,"lat":47.673056,"lon":-122.321121,"title":"I-5 at MP 170.1: NE Ravenna Blvd","img":"https://images.wsdot.wa.gov/nw/005vc17018.jpg"},{"id":9401,"lat":47.683447,"lon":-122.32192,"title":"I-5 at MP 170.8: Lake City Way Express Lanes","img":"https://images.wsdot.wa.gov/nw/005vc17082.jpg"},{"id":9400,"lat":47.684585,"lon":-122.323206,"title":"I-5 at MP 171: NE 77th St","img":"https://images.wsdot.wa.gov/nw/005vc17101.jpg"},{"id":1033,"lat":47.681848,"lon":-122.3206,"title":"I-5 at MP 170.7: Lake City Way","img":"https://images.wsdot.wa.gov/nw/005vc17078.jpg"},{"id":9972,"lat":47.686849,"lon":-122.326675,"title":"I-5 at MP 171.2: NE 80th St","img":"https://images.wsdot.wa.gov/nw/005vc17125.jpg"},{"id":9547,"lat":47.687228,"lon":-122.326585,"title":"I-5 at MP 171.2: NE 80th St Express Lanes","img":"https://images.wsdot.wa.gov/nw/005vc17124.jpg"},{"id":1034,"lat":47.691112,"lon":-122.32908,"title":"I-5 at MP 171.5: NE 85th St","img":"https://images.wsdot.wa.gov/nw/005vc17153.jpg"},{"id":9548,"lat":47.696061,"lon":-122.329598,"title":"I-5 at MP 171.9: N 92nd St","img":"https://images.wsdot.wa.gov/nw/005vc17191.jpg"},{"id":9549,"lat":47.703501,"lon":-122.328684,"title":"I-5 at MP 172.4: NE 103rd Express Lanes Ramp","img":"https://images.wsdot.wa.gov/nw/005vc17240.jpg"},{"id":9550,"lat":47.704038,"lon":-122.328735,"title":"I-5 at MP 172.4: 1st Ave & 103rd","img":"https://images.wsdot.wa.gov/nw/005vc17245.jpg"},{"id":1409,"lat":47.706745,"lon":-122.329665,"title":"I-5 at MP 172.6: NE 107th St","img":"https://images.wsdot.wa.gov/nw/005vc17263.jpg"},{"id":1035,"lat":47.709981,"lon":-122.329563,"title":"I-5 at MP 172.7: N Northgate Way","img":"https://images.wsdot.wa.gov/nw/005vc17287.jpg"},{"id":9551,"lat":47.713881,"lon":-122.326938,"title":"I-5 at MP 173.1: NE 117th St","img":"https://images.wsdot.wa.gov/nw/005vc17315.jpg"},{"id":9552,"lat":47.715912,"lon":-122.325643,"title":"I-5 at MP 173.3: NE 120th St","img":"https://images.wsdot.wa.gov/nw/005vc17338.jpg"},{"id":10067,"lat":47.721666,"lon":-122.32477,"title":"I-5 at MP 173.7: NE 130th St W","img":"https://images.wsdot.wa.gov/nw/005vc17374.jpg"},{"id":1411,"lat":47.723869,"lon":-122.324207,"title":"I-5 at MP 173.8: NE 130th St","img":"https://images.wsdot.wa.gov/nw/005vc17386.jpg"},{"id":1036,"lat":47.734773,"lon":-122.325046,"title":"I-5 at MP 174.6: NE 145th St","img":"https://images.wsdot.wa.gov/nw/005vc17461.jpg"},{"id":9973,"lat":47.741503,"lon":-122.329376,"title":"I-5 at MP 175.1: NE 155th St","img":"https://images.wsdot.wa.gov/nw/005vc17510.jpg"},{"id":9553,"lat":47.747226,"lon":-122.329001,"title":"I-5 at MP 175.5: N Metro Base","img":"https://images.wsdot.wa.gov/nw/005vc17552.jpg"},{"id":1037,"lat":47.754488,"lon":-122.330475,"title":"I-5 at MP 176: NE 175th St","img":"https://images.wsdot.wa.gov/nw/005vc17603.jpg"},{"id":9554,"lat":47.757826,"lon":-122.327899,"title":"I-5 at MP 176.2: NE 175th St NB","img":"https://images.wsdot.wa.gov/nw/005vc17627.jpg"},{"id":1038,"lat":47.770637,"lon":-122.321195,"title":"I-5 at MP 177.2: NE 195th St","img":"https://images.wsdot.wa.gov/nw/005vc17722.jpg"},{"id":9555,"lat":47.777904,"lon":-122.317597,"title":"I-5 at MP 177.7: NE 205th St","img":"https://images.wsdot.wa.gov/nw/005vc17776.jpg"},{"id":1039,"lat":47.785331,"lon":-122.316101,"title":"I-5 at MP 178.2: 236th St SW","img":"https://images.wsdot.wa.gov/nw/005vc17828.jpg"},{"id":1040,"lat":47.799634,"lon":-122.31428,"title":"I-5 at MP 179.2: 220th St SW","img":"https://images.wsdot.wa.gov/nw/005vc17928.jpg"},{"id":1338,"lat":47.813164,"lon":-122.293293,"title":"I-5 at MP 180.6: 44th Ave W","img":"https://images.wsdot.wa.gov/nw/005vc18065.jpg"},{"id":9672,"lat":47.682639,"lon":-122.31765,"title":"SR 522 at MP 0.3: I-5 Ramps","img":"https://images.wsdot.wa.gov/nw/522vc00034.jpg"},{"id":9673,"lat":47.684152,"lon":-122.31565,"title":"SR 522 at MP 0.4: Roosevelt Tunnel","img":"https://images.wsdot.wa.gov/nw/522vc00048.jpg"},{"id":9674,"lat":47.739843,"lon":-122.289382,"title":"SR 522 at MP 4.6: NE 153rd St","img":"https://images.wsdot.wa.gov/nw/522vc00467.jpg"},{"id":1202,"lat":47.753571,"lon":-122.276393,"title":"SR 522 at MP 5.8: Ballinger Way","img":"https://images.wsdot.wa.gov/nw/522vc00585.jpg"},{"id":1203,"lat":47.758387,"lon":-122.249756,"title":"SR 522 at MP 7.2: 68th Ave","img":"https://images.wsdot.wa.gov/nw/522vc00721.jpg"},{"id":9077,"lat":47.755382,"lon":-122.194456,"title":"SR 522 at MP 10.5: S Campus Way","img":"https://images.wsdot.wa.gov/nw/522vc01056.jpg"},{"id":9291,"lat":47.758133,"lon":-122.163864,"title":"SR 522 at MP 12: SR 202 Interchange","img":"https://images.wsdot.wa.gov/nw/522vc01207.jpg"},{"id":9974,"lat":47.979109,"lon":-122.189605,"title":"US 2 at MP 0: Under I-5 Interchange","img":"https://images.wsdot.wa.gov/nw/002vc00001.jpg"},{"id":1525,"lat":47.978345,"lon":-122.178886,"title":"US 2 at MP 0.6: Homeacres Rd","img":"https://images.wsdot.wa.gov/nw/002vc00068.jpg"},{"id":9357,"lat":47.977981,"lon":-122.145749,"title":"US 2 at MP 2: Ebey Slough","img":"https://images.wsdot.wa.gov/nw/002vc00207.jpg"},{"id":1131,"lat":47.978434,"lon":-122.135136,"title":"US 2 at MP 2.4: SR 204 Interchange","img":"https://images.wsdot.wa.gov/nw/002vc00240.jpg"},{"id":9455,"lat":47.96066,"lon":-122.122439,"title":"US 2 at MP 3.9: Bickford Ave","img":"https://images.wsdot.wa.gov/nw/002vc00395.jpg"},{"id":9265,"lat":47.951891,"lon":-122.104128,"title":"US 2 at MP 5: SR 9 Interchange","img":"https://images.wsdot.wa.gov/nw/002VC00504.jpg"},{"id":9079,"lat":47.782576,"lon":-122.144719,"title":"SR 522 at MP 14: SR 9 Interchange","img":"https://images.wsdot.wa.gov/nw/522vc01409.jpg"},{"id":1304,"lat":47.801683,"lon":-122.111551,"title":"SR 522 at MP 16.5: Paradise Lake Rd","img":"https://images.wsdot.wa.gov/nw/522vc01657.jpg"},{"id":9076,"lat":47.777694,"lon":-122.326688,"title":"SR 104 at MP 28.7: N 205th St","img":"https://images.wsdot.wa.gov/nw/104vc02870.jpg"},{"id":9607,"lat":47.77762,"lon":-122.323368,"title":"SR 104 at MP 28.8: Meridian Ave","img":"https://images.wsdot.wa.gov/nw/104vc02886.jpg"},{"id":9608,"lat":47.777839,"lon":-122.315503,"title":"SR 104 at MP 29.8: 15th Ave NE","img":"https://images.wsdot.wa.gov/nw/104vc02989.jpg"},{"id":9609,"lat":47.76895,"lon":-122.301074,"title":"SR 104 at MP 30.1: 19th Ave NE","img":"https://images.wsdot.wa.gov/nw/104vc03014.jpg"},{"id":9610,"lat":47.75854,"lon":-122.282421,"title":"SR 104 at MP 31.3: 35th Ave NE","img":"https://images.wsdot.wa.gov/nw/104vc03130.jpg"}];
+
+// ── state ─────────────────────────────────────────────────────────────────────
+let _lat = null, _lon = null;
+let _sugg = [];
+let _focusIdx = -1;
+let _timer = null;
+let _abort = null;
+const _cache = {};
+const _verdicts = {};
+const ARCGIS = 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer';
+
+// ── helpers ───────────────────────────────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function setStatus(type, msg) {
+  const el = $('status');
+  el.className = type;
+  $('statusMsg').textContent = msg;
+}
+
+function adjR(d) {
+  const el = $('radius');
+  let v = Math.max(1, Math.min(50, parseInt(el.value||10) + d));
+  el.value = v; $('radiusVal').textContent = v;
+}
+
+function confirmLocation(lat, lon, label) {
+  _lat = lat; _lon = lon;
+  $('s').value = label;
+  $('sClear').style.display = 'flex';
+  $('confirmedLabel').textContent = label;
+  $('confirmedCoords').textContent = lat.toFixed(5) + ', ' + lon.toFixed(5);
+  $('confirmed').style.display = 'flex';
+  $('findBtn').disabled = false;
+}
+
+function doClear() {
+  _lat = null; _lon = null;
+  $('s').value = '';
+  $('sClear').style.display = 'none';
+  $('confirmed').style.display = 'none';
+  $('findBtn').disabled = true;
+  closeDD();
+  $('s').focus();
+}
+
+// ── dropdown ──────────────────────────────────────────────────────────────────
+function openDD(html) {
+  $('sDropdown').innerHTML = html;
+  $('sDropdown').classList.add('open');
+}
+function closeDD() {
+  $('sDropdown').classList.remove('open');
+  _focusIdx = -1;
+}
+function moveFocus(dir) {
+  const opts = $('sDropdown').querySelectorAll('.s-opt');
+  if (!opts.length) return;
+  if (_focusIdx >= 0) opts[_focusIdx].classList.remove('focused');
+  _focusIdx = (_focusIdx + dir + opts.length) % opts.length;
+  opts[_focusIdx].classList.add('focused');
+  opts[_focusIdx].scrollIntoView({block:'nearest'});
+}
+
+// ── input wiring ──────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = $('s');
+
+  inp.addEventListener('input', () => {
+    const q = inp.value.trim();
+    $('sClear').style.display = q ? 'flex' : 'none';
+    // user is editing → clear confirmed location
+    if (_lat !== null) {
+      _lat = null; _lon = null;
+      $('confirmed').style.display = 'none';
+      $('findBtn').disabled = true;
+    }
+    if (_abort) { _abort.abort(); _abort = null; }
+    clearTimeout(_timer);
+    if (q.length < 2) { closeDD(); return; }
+    openDD('<div class="s-msg"><div class="spin"></div>Searching…</div>');
+    _timer = setTimeout(() => doSuggest(q), 150);
+  });
+
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeDD(); return; }
+    if (!$('sDropdown').classList.contains('open')) {
+      if (e.key === 'Enter' && _lat !== null) doFind();
+      return;
+    }
+    if (e.key === 'ArrowDown') { e.preventDefault(); moveFocus(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveFocus(-1); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      const pick = _sugg[_focusIdx] ?? _sugg[0];
+      if (pick) doSelect(pick);
+    }
+  });
+
+  document.addEventListener('mousedown', e => {
+    if (!e.target.closest('#searchWrap')) closeDD();
+  });
+});
+
+// ── geocoding ─────────────────────────────────────────────────────────────────
+async function doSuggest(q) {
+  if (_cache[q]) { renderSugg(_cache[q]); return; }
+  _abort = new AbortController();
+  const sig = _abort.signal;
+
+  const arcgis = fetch(
+    `${ARCGIS}/suggest?text=${encodeURIComponent(q)}&maxSuggestions=6&countryCode=USA&location=-122.3,47.6&distance=50000&f=json`,
+    {signal: sig}
+  ).then(r => r.json()).then(d => {
+    if (!d.suggestions?.length) return null;
+    return d.suggestions.map(s => ({label: s.text, magicKey: s.magicKey, src: 'arcgis'}));
+  }).catch(() => null);
+
+  const photon = fetch(
+    `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en&lat=47.6&lon=-122.3`,
+    {signal: sig}
+  ).then(r => r.json()).then(d => {
+    if (!d.features?.length) return null;
+    return d.features.map(f => {
+      const p = f.properties;
+      const street = [p.housenumber, p.street].filter(Boolean).join(' ') || p.name || '';
+      const place = p.city || p.town || p.village || '';
+      const label = [street, place, p.state].filter(Boolean).join(', ');
+      return {label: label || p.name || 'Unknown', lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], src: 'photon'};
+    });
+  }).catch(() => null);
+
+  try {
+    const results = await Promise.any([
+      arcgis.then(r => r ?? Promise.reject('empty')),
+      photon.then(r => r ?? Promise.reject('empty')),
+    ]);
+    if (sig.aborted) return;
+    _cache[q] = results;
+    renderSugg(results);
+  } catch {
+    if (sig.aborted) return;
+    openDD('<div class="s-msg">No results — try adding a city name</div>');
+  }
+}
+
+function renderSugg(items) {
+  _sugg = items;
+  _focusIdx = -1;
+  if (!items?.length) { openDD('<div class="s-msg">No results found</div>'); return; }
+  const rows = items.map((item, i) => {
+    const parts = item.label.split(', ');
+    const main = esc(parts.slice(0,2).join(', '));
+    const sub  = esc(parts.slice(2).join(', '));
+    return `<div class="s-opt" data-i="${i}">
+      <span class="s-opt-icon">📍</span>
+      <div>
+        <div class="s-opt-main">${main}</div>
+        ${sub ? `<div class="s-opt-sub">${sub}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  openDD(rows);
+  // attach mousedown (fires before blur, so dropdown isn't closed first)
+  $('sDropdown').querySelectorAll('.s-opt').forEach(el => {
+    el.addEventListener('mousedown', e => {
+      e.preventDefault(); // prevent input blur
+      doSelect(_sugg[parseInt(el.dataset.i)]);
+    });
+  });
+}
+
+async function doSelect(item) {
+  closeDD();
+  if (item.src === 'photon') {
+    confirmLocation(item.lat, item.lon, item.label);
+    return;
+  }
+  // ArcGIS: resolve magicKey → coordinates
+  $('s').value = item.label;
+  $('s').style.opacity = '0.5';
+  try {
+    const url = `${ARCGIS}/findAddressCandidates?SingleLine=${encodeURIComponent(item.label)}&magicKey=${encodeURIComponent(item.magicKey)}&outFields=Match_addr&maxLocations=1&f=json`;
+    const d = await fetch(url).then(r => r.json());
+    const c = d.candidates?.[0];
+    if (!c) throw new Error('no candidate');
+    $('s').style.opacity = '';
+    confirmLocation(c.location.y, c.location.x, c.attributes?.Match_addr || item.label);
+  } catch {
+    $('s').style.opacity = '';
+    setStatus('error', 'Could not resolve address — please try again');
+  }
+}
+
+// ── GPS ────────────────────────────────────────────────────────────────────────
+function doGPS() {
+  setStatus('loading', 'Getting GPS location…');
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    let label = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    try {
+      const d = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&zoom=14`).then(r=>r.json());
+      if (d.display_name) label = d.display_name.split(',').slice(0,3).join(',').trim();
+    } catch {}
+    confirmLocation(lat, lon, label);
+    $('status').className = '';
+  }, err => setStatus('error', 'GPS error: ' + err.message));
+}
+
+// ── haversine ─────────────────────────────────────────────────────────────────
+function dist(a, b, c, d) {
+  const R=3958.8, dL=(c-a)*Math.PI/180, dO=(d-b)*Math.PI/180;
+  const x=Math.sin(dL/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dO/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+// ── dedup courts ──────────────────────────────────────────────────────────────
+function dedup(courts) {
+  const kept = [];
+  for (const c of courts) {
+    const dup = kept.find(k => dist(c.lat,c.lon,k.lat,k.lon) < 0.05);
+    if (!dup) kept.push(c);
+    else if (c.name !== 'Pickleball Court' && dup.name === 'Pickleball Court') Object.assign(dup, c);
+  }
+  return kept;
+}
+
+// ── fetch courts ──────────────────────────────────────────────────────────────
+async function fetchCourts(lat, lon, mi) {
+  const r = Math.round(mi*1609.34);
+  const q = `[out:json][timeout:25];(node["sport"="pickleball"](around:${r},${lat},${lon});way["sport"="pickleball"](around:${r},${lat},${lon}););out center;`;
+  const endpoints = [
+    `https://overpass-api.de/api/interpreter`,
+    `https://overpass.kumi.systems/api/interpreter`,
+  ];
+  for (const ep of endpoints) {
+    try {
+      const res = await fetch(ep, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'data='+encodeURIComponent(q)});
+      if (!res.ok) continue;
+      const txt = await res.text();
+      if (txt.trim().startsWith('<')) continue;
+      const data = JSON.parse(txt);
+      if (!data.elements) continue;
+      return data.elements.map(el => ({
+        id: el.id,
+        name: el.tags?.name || el.tags?.operator || 'Pickleball Court',
+        lat: el.lat ?? el.center?.lat,
+        lon: el.lon ?? el.center?.lon,
+      })).filter(c => c.lat && c.lon);
+    } catch {}
+  }
+  return null;
+}
+
+// ── cameras ───────────────────────────────────────────────────────────────────
+function loadCameras() {
+  return WSDOT_CAMERAS.map(c => ({CameraID:c.id,Latitude:c.lat,Longitude:c.lon,Title:c.title,ImageURL:c.img}));
+}
+function nearestCam(lat, lon, cams) {
+  let best = null, bd = Infinity;
+  for (const c of cams) { const d=dist(lat,lon,c.Latitude,c.Longitude); if(d<bd){bd=d;best=c;} }
+  return {cam:best, miles:bd};
+}
+
+// ── render helpers ────────────────────────────────────────────────────────────
+function osmUrl(lat,lon){const d=0.004;return`https://www.openstreetmap.org/export/embed.html?bbox=${lon-d},${lat-d},${lon+d},${lat+d}&layer=mapnik&marker=${lat},${lon}`;}
+
+function renderCard(court, camData, uLat, uLon) {
+  const {cam, miles:camMi} = camData;
+  const cMi = dist(uLat,uLon,court.lat,court.lon);
+  const dc = cMi<1?'dc':cMi<4?'dm':'df';
+  const imgSrc = cam ? cam.ImageURL+'?t='+Date.now() : null;
+  const gmaps = `https://www.google.com/maps/search/?api=1&query=${court.lat},${court.lon}`;
+  const osm = `https://www.openstreetmap.org/?mlat=${court.lat}&mlon=${court.lon}#map=17/${court.lat}/${court.lon}`;
+  return `<div class="court-card" id="card-${court.id}">
+  <div class="card-top">
+    <div style="flex:1;min-width:0">
+      <div class="court-title">🏓 ${esc(court.name)}</div>
+      <div class="court-coords">${court.lat.toFixed(5)}, ${court.lon.toFixed(5)}</div>
+    </div>
+    <span class="dist-badge ${dc}">📍 ${cMi.toFixed(1)} mi</span>
+  </div>
+  <div class="card-body">
+    <div class="map-panel">
+      <div class="panel-lbl">🗺 court location</div>
+      <div class="map-wrap"><iframe src="${osmUrl(court.lat,court.lon)}" loading="lazy" scrolling="no" title="${esc(court.name)}"></iframe></div>
+      <div class="map-links">
+        <a class="mlink" href="${gmaps}" target="_blank">Google Maps ↗</a>
+        <a class="mlink" href="${osm}" target="_blank">OSM ↗</a>
+      </div>
+    </div>
+    <div class="cam-panel">
+      <div class="panel-lbl">📷 nearest road camera ${cam?`<span style="margin-left:auto;font-size:10px;color:var(--muted)">${camMi.toFixed(1)} mi away</span>`:''}</div>
+      <div class="cam-wrap">
+        ${imgSrc
+          ? `<img src="${imgSrc}" alt="cam" loading="lazy" onerror="this.parentNode.innerHTML='<div class=cam-no>Snapshot unavailable</div>'">`
+          : `<div class="cam-no">No camera found</div>`}
+      </div>
+      ${cam ? `<div class="cam-meta">
+        <span class="cam-id">#${cam.CameraID}</span>
+        <span class="cam-name">${esc(cam.Title||'')}</span>
+        <button class="refresh-btn" onclick="(function(b){const img=b.closest('.cam-panel').querySelector('img');if(img)img.src='${cam.ImageURL}?t='+Date.now()})(this)">↻</button>
+      </div>
+      ${camMi>3?`<div class="cam-warn">⚠ Camera is ${camMi.toFixed(1)} mi away</div>`:''}` : ''}
+    </div>
+  </div>
+  <div class="verdict-strip">
+    <span class="verdict-lbl">Road looks:</span>
+    <button class="vbtn vd" onclick="doVerdict('${court.id}','dry',this)">☀ Dry</button>
+    <button class="vbtn vw" onclick="doVerdict('${court.id}','wet',this)">💧 Wet</button>
+    <button class="vbtn vu" onclick="doVerdict('${court.id}','unsure',this)">? Unsure</button>
+  </div>
+</div>`;
+}
+
+function doVerdict(id, val, btn) {
+  _verdicts[id] = val;
+  btn.closest('.verdict-strip').querySelectorAll('.vbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const labels = {dry:'✅ Dry — let\'s play!',wet:'🚫 Wet — skip it',unsure:'🤔 Hard to tell'};
+  let res = btn.closest('.verdict-strip').querySelector('.verdict-result');
+  if (!res) { res=document.createElement('span'); res.className='verdict-result'; btn.closest('.verdict-strip').appendChild(res); }
+  res.style.color = {dry:'var(--green)',wet:'var(--red)',unsure:'var(--amber)'}[val];
+  res.textContent = labels[val];
+}
+
+// ── main find flow ─────────────────────────────────────────────────────────────
+async function doFind() {
+  if (_lat === null || _lon === null) {
+    setStatus('error', 'Search for a location first');
+    $('s').focus();
+    return;
+  }
+  const lat = _lat, lon = _lon;
+  const mi = parseInt($('radius').value) || 10;
+  $('results').style.display = 'none';
+
+  setStatus('loading', `Searching for courts within ${mi} miles…`);
+  let courts = await fetchCourts(lat, lon, mi);
+
+  if (!courts || !courts.length) {
+    setStatus('error', `No pickleball courts found within ${mi} miles. Try increasing the radius.`);
+    return;
+  }
+  courts = dedup(courts);
+
+  setStatus('loading', `Found ${courts.length} courts. Loading cameras…`);
+  const cams = loadCameras();
+
+  const sorted = courts
+    .map(c => ({...c, ud:dist(lat,lon,c.lat,c.lon), camData:nearestCam(c.lat,c.lon,cams)}))
+    .sort((a,b) => a.ud-b.ud);
+
+  $('courtList').innerHTML = sorted.map(c => renderCard(c, c.camData, lat, lon)).join('');
+  $('countLabel').textContent = `${courts.length} court${courts.length!==1?'s':''} found`;
+  $('results').style.display = 'block';
+  setStatus('success', `${courts.length} courts · nearest: ${sorted[0].name} (${sorted[0].ud.toFixed(1)} mi)`);
+}
+</script>
+</body>
+</html>
