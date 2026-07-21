@@ -1,6 +1,6 @@
 # 🏓🎾 WetPickle
 
-**Is the court dry enough to play?** PBDry finds pickleball courts near you and shows you the nearest live traffic-camera snapshot so you can judge whether the ground is wet before you drive out there.
+**Is the court dry enough to play?** WP finds pickleball courts near you and shows you the nearest live traffic-camera snapshot so you can judge whether the ground is wet before you drive out there.
 
 Built for the Pacific Northwest, where "is it actually raining right now" is the only question that matters.
 
